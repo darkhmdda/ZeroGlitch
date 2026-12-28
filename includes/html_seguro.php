@@ -71,6 +71,13 @@ function limpiarNodosHtml($nodos, $documentoSalida, $destino) {
                     continue;
                 }
 
+                // Omite imagenes locales que no existen para no mostrarlas rotas
+                $raiz = dirname(__DIR__) . "/";
+                if (str_starts_with(strtolower($src), "assets/")
+                    && !is_file($raiz . $src) && !is_file($raiz . rawurldecode($src))) {
+                    continue;
+                }
+
                 $nuevoNodo = $documentoSalida->createElement("img");
                 $nuevoNodo->setAttribute("src", $src);
                 $nuevoNodo->setAttribute("alt", htmlspecialchars($nodo->getAttribute("alt")));
