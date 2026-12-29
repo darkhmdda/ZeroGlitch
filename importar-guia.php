@@ -52,6 +52,14 @@ function importarGuia($pdo, $enlace, $idJuego, $idCategoria, $idUsuario, $esAdmi
         $idCategoria = (int) ($s->fetchColumn() ?: $pdo->query("SELECT MIN(id_categoria) FROM categorias")->fetchColumn());
     }
 
+    if ($esAdmin) {
+        try {
+            steam_completar_juego($pdo, $idJuego, $g["appid"]);
+        } catch (RuntimeException $e) {
+            error_log("Datos del juego: " . $e->getMessage());
+        }
+    }
+
     // Guardar las imagenes en el proyecto para no depender de Steam
     parse_str(parse_url($url, PHP_URL_QUERY), $q);
     $carpeta = __DIR__ . "/assets/img/guias/";

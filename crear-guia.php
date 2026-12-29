@@ -1,219 +1,135 @@
 <?php
 require_once __DIR__ . "/includes/seguridad.php";
 require_once "config/db.php";
+require_once "includes/subidas.php";
 
-if (!isset($_SESSION["usuario_id"]) || ($_SESSION["usuario_rol"] ?? "") !== "usuario") {
-    header("Location: login.php");
-    exit;
+$id_usuario = zg_exigir_sesion();
+$id_guia = (int) ($_GET["id"] ?? 0);
+
+$juegos = $pdo->query("SELECT id_juego, nombre FROM juegos ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
+$categorias = $pdo->query("SELECT id_categoria, nombre FROM categorias ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
+$tipos = ["Logros", "Consejos", "Coleccionables", "Historia", "Build", "General"];
+$dificultades = ["Fácil", "Media", "Difícil"];
+
+$campos = ["id_juego", "id_categoria", "titulo", "tipo", "descripcion_corta", "contenido", "ubicacion", "dificultad", "video_url"];
+$g = array_fill_keys($campos, "") + ["imagen" => "", "estado" => ""];
+
+if ($id_guia) {
+    // Solo el autor puede editar su guia
+    $s = $pdo->prepare("SELECT * FROM guias WHERE id_guia = ? AND id_usuario = ?");
+    $s->execute([$id_guia, $id_usuario]);
+    $g = $s->fetch(PDO::FETCH_ASSOC);
+    if (!$g) {
+        header("Location: mis-guias.php");
+        exit;
+    }
 }
-
-$id_usuario = $_SESSION["usuario_id"];
 
 $mensaje = "";
 $error = "";
 
-$juegos = $pdo->query("SELECT id_juego, nombre FROM juegos ORDER BY nombre ASC")->fetchAll(PDO::FETCH_ASSOC);
-$categorias = $pdo->query("SELECT id_categoria, nombre FROM categorias ORDER BY nombre ASC")->fetchAll(PDO::FETCH_ASSOC);
-
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $id_juego = $_POST["id_juego"] ?? "";
-    $id_categoria = $_POST["id_categoria"] ?? "";
-    $titulo = trim($_POST["titulo"] ?? "");
-    $tipo = trim($_POST["tipo"] ?? "");
-    $desc_corta = trim($_POST["desc_corta"] ?? "");
-    $contenido = trim($_POST["contenido"] ?? "");
-    $ubicacion = trim($_POST["ubicacion"] ?? "");
-    $dificultad = trim($_POST["dificultad"] ?? "");
-    $video_url = trim($_POST["video_url"] ?? "");
+    foreach ($campos as $c) {
+        $g[$c] = trim($_POST[$c] ?? "");
+    }
+    try {
+        foreach (["id_juego", "id_categoria", "titulo", "tipo", "descripcion_corta", "contenido", "dificultad"] as $c) {
+            if ($g[$c] === "") {
+                throw new RuntimeException("Completa todos los campos obligatorios.");
+            }
+        }
+        if (!in_array((int) $g["id_juego"], array_map("intval", array_column($juegos, "id_juego")), true)
+            || !in_array((int) $g["id_categoria"], array_map("intval", array_column($categorias, "id_categoria")), true)) {
+            throw new RuntimeException("El juego o la categoría no existen.");
+        }
+        if ($g["video_url"] !== "" && !enlace_valido($g["video_url"])) {
+            throw new RuntimeException("El enlace del video debe empezar con http:// o https://");
+        }
+        $g["imagen"] = zg_guardar_imagen($_FILES["portada"] ?? null) ?? $g["imagen"];
+        $g["estado"] = zg_es_admin() ? "aprobada" : "pendiente";
 
-    if (
-        empty($id_juego) ||
-        empty($id_categoria) ||
-        empty($titulo) ||
-        empty($tipo) ||
-        empty($desc_corta) ||
-        empty($contenido) ||
-        empty($dificultad)
-    ) {
-        $error = "Completa todos los campos obligatorios.";
-    } else {
-        $imagen = "";
-        $estado = "pendiente";
+        $valores = [];
+        foreach (array_merge($campos, ["imagen", "estado"]) as $c) {
+            $valores[$c] = $g[$c];
+        }
+        $valores["titulo"] = mb_substr($valores["titulo"], 0, 150);
+        $valores["descripcion_corta"] = mb_substr($valores["descripcion_corta"], 0, 255);
 
-        $sql = "INSERT INTO guias 
-        (id_juego, id_categoria, id_usuario, titulo, tipo, descripcion_corta, contenido, ubicacion, dificultad, imagen, video_url, estado)
-        VALUES 
-        (:id_juego, :id_categoria, :id_usuario, :titulo, :tipo, :desc_corta, :contenido, :ubicacion, :dificultad, :imagen, :video_url, :estado)";
+        $col = $pdo->query("SHOW COLUMNS FROM guias LIKE 'contenido'")->fetch(PDO::FETCH_ASSOC);
+        if (strtolower($col["Type"]) === "text") {
+            $pdo->exec("ALTER TABLE guias MODIFY contenido MEDIUMTEXT NOT NULL");
+        }
 
-        $stmt = $pdo->prepare($sql);
-
-        $stmt->execute([
-            ":id_juego" => $id_juego,
-            ":id_categoria" => $id_categoria,
-            ":id_usuario" => $id_usuario,
-            ":titulo" => $titulo,
-            ":tipo" => $tipo,
-            ":desc_corta" => $desc_corta,
-            ":contenido" => $contenido,
-            ":ubicacion" => $ubicacion,
-            ":dificultad" => $dificultad,
-            ":imagen" => $imagen,
-            ":video_url" => $video_url,
-            ":estado" => $estado
-        ]);
-
-        $mensaje = "Tu guía fue enviada correctamente. Quedará pendiente de revisión.";
+        if ($id_guia) {
+            $set = implode(", ", array_map(fn($c) => "$c = :$c", array_keys($valores)));
+            $pdo->prepare("UPDATE guias SET $set WHERE id_guia = :id AND id_usuario = :autor")
+                ->execute($valores + ["id" => $id_guia, "autor" => $id_usuario]);
+            if (!zg_es_admin()) {
+                // Al aprobarse otra vez se vuelve a avisar
+                $pdo->prepare("DELETE FROM guias_notificadas WHERE id_guia = ?")->execute([$id_guia]);
+            }
+            $mensaje = zg_es_admin() ? "Cambios guardados." : "Cambios guardados. La guía vuelve a revisión antes de publicarse.";
+        } else {
+            $valores["id_usuario"] = $id_usuario;
+            $cols = implode(", ", array_keys($valores));
+            $pdo->prepare("INSERT INTO guias ($cols) VALUES (:" . implode(", :", array_keys($valores)) . ")")->execute($valores);
+            $mensaje = zg_es_admin() ? "Guía publicada." : "Tu guía fue enviada. Quedará pendiente de revisión.";
+            $g = array_fill_keys($campos, "") + ["imagen" => "", "estado" => ""];
+        }
+    } catch (RuntimeException $e) {
+        $error = $e->getMessage();
     }
 }
+
+function opciones($lista, $valor, $texto, $actual) {
+    foreach ($lista as $o) {
+        $v = $valor === null ? $o : $o[$valor];
+        $t = $texto === null ? $o : $o[$texto];
+        echo '<option value="' . htmlspecialchars($v) . '"' . ((string) $v === (string) $actual ? " selected" : "") . ">"
+            . htmlspecialchars($t) . "</option>";
+    }
+}
+// Conserva la dificultad o el tipo que ya tuviera la guia
+if ($g["dificultad"] && !in_array($g["dificultad"], $dificultades, true)) $dificultades[] = $g["dificultad"];
+if ($g["tipo"] && !in_array($g["tipo"], $tipos, true)) $tipos[] = $g["tipo"];
+
+include "includes/header.php";
 ?>
-
-<?php include "includes/header.php"; ?>
-
 <main class="container">
-    <section class="guide-page account-card">
-        <h2>Crear nueva guía</h2>
-        <p class="section-text">
-            Comparte una guía para ayudar a otros jugadores. Tu guía quedará pendiente hasta que sea revisada.
-        </p>
+    <section class="guide-page account-card editor-page">
+        <h2><?php echo $id_guia ? "Editar guía" : "Crear nueva guía"; ?></h2>
+        <?php if ($mensaje): ?><p class="admin-message"><?php echo htmlspecialchars($mensaje); ?> <a href="mis-guias.php">Ver mis guías</a></p><?php endif; ?>
+        <?php if ($error): ?><p class="error-message"><?php echo htmlspecialchars($error); ?></p><?php endif; ?>
 
-        <?php if (!empty($mensaje)): ?>
-            <p class="admin-message"><?php echo htmlspecialchars($mensaje); ?></p>
-        <?php endif; ?>
-
-        <?php if (!empty($error)): ?>
-            <p class="error-message"><?php echo htmlspecialchars($error); ?></p>
-        <?php endif; ?>
-
-        <form method="POST" class="admin-form">
+        <form method="POST" class="admin-form" enctype="multipart/form-data">
 <?php echo csrf_campo(); ?>
-            <div class="form-group">
-    <label for="id_juego">Juego</label>
-    <select name="id_juego" id="id_juego" required>
-        <option value="">Selecciona un juego</option>
-
-        <?php foreach ($juegos as $juego): ?>
-            <option value="<?php echo $juego["id_juego"]; ?>">
-                <?php echo htmlspecialchars($juego["nombre"]); ?>
-            </option>
-        <?php endforeach; ?>
-    </select>
-
-    <p class="form-help">
-        ¿No encuentras el juego?
-        <a href="proponer-juego.php">Proponer nuevo juego</a>
-    </p>
-</div>
-
-            <div class="form-group">
-                <label for="id_categoria">Categoría</label>
-                <select name="id_categoria" id="id_categoria" required>
-                    <option value="">Selecciona una categoría</option>
-
-                    <?php foreach ($categorias as $categoria): ?>
-                        <option value="<?php echo $categoria["id_categoria"]; ?>">
-                            <?php echo htmlspecialchars($categoria["nombre"]); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+            <div class="form-group"><label for="titulo">Título de la guía</label>
+                <input type="text" id="titulo" name="titulo" maxlength="150" value="<?php echo htmlspecialchars($g["titulo"]); ?>" required></div>
+            <div class="form-grid">
+                <div class="form-group"><label for="id_juego">Juego</label>
+                    <select name="id_juego" id="id_juego" required><option value="">Selecciona</option><?php opciones($juegos, "id_juego", "nombre", $g["id_juego"]); ?></select>
+                    <p class="form-help">¿No está? <a href="proponer-juego.php">Proponer juego</a></p></div>
+                <div class="form-group"><label for="id_categoria">Categoría</label>
+                    <select name="id_categoria" id="id_categoria" required><option value="">Selecciona</option><?php opciones($categorias, "id_categoria", "nombre", $g["id_categoria"]); ?></select></div>
+                <div class="form-group"><label for="tipo">Tipo</label>
+                    <select name="tipo" id="tipo" required><option value="">Selecciona</option><?php opciones($tipos, null, null, $g["tipo"]); ?></select></div>
+                <div class="form-group"><label for="dificultad">Dificultad</label>
+                    <select name="dificultad" id="dificultad" required><option value="">Selecciona</option><?php opciones($dificultades, null, null, $g["dificultad"]); ?></select></div>
             </div>
-
-            <div class="form-group">
-                <label for="titulo">Título de la guía</label>
-                <input 
-                    type="text" 
-                    id="titulo"
-                    name="titulo" 
-                    placeholder="Ejemplo: Cómo conseguir todos los logros"
-                    required
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="tipo">Tipo de guía</label>
-                <select name="tipo" id="tipo" required>
-                    <option value="">Selecciona un tipo</option>
-                    <option value="Logros">Logros</option>
-                    <option value="Consejos">Consejos</option>
-                    <option value="Coleccionables">Coleccionables</option>
-                    <option value="Historia">Historia</option>
-                    <option value="Build">Build</option>
-                    <option value="General">General</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="desc_corta">Descripción corta</label>
-                <input 
-                    type="text" 
-                    id="desc_corta"
-                    name="desc_corta" 
-                    placeholder="Resumen breve de la guía"
-                    required
-                >
-                <p class="form-help">Esta descripción aparecerá en las tarjetas de guías.</p>
-            </div>
-
-            <div class="form-group">
-    <label for="contenido">Contenido de la guía</label>
-    <textarea 
-        id="contenido"
-        name="contenido" 
-        rows="10"
-        placeholder="Escribe aquí la explicación completa de la guía..."
-        required
-    ></textarea>
-<p class="form-help">Para ocultar spoilers: &lt;details&gt;&lt;summary&gt;Jefe final&lt;/summary&gt;&lt;p&gt;Texto oculto&lt;/p&gt;&lt;/details&gt;</p>
-
-    <div class="html-help">
-        <p>
-            Puedes usar formato básico:
-            <code>&lt;h2&gt;</code>,
-            <code>&lt;h3&gt;</code>,
-            <code>&lt;p&gt;</code>,
-            <code>&lt;strong&gt;</code>,
-            <code>&lt;ul&gt;</code>,
-            <code>&lt;li&gt;</code>
-        </p>
-
-        <p class="form-help">
-            Ejemplo: &lt;h2&gt;Pasos&lt;/h2&gt; &lt;ul&gt;&lt;li&gt;Paso 1&lt;/li&gt;&lt;/ul&gt;
-        </p>
-    </div>
-</div>
-
-            <div class="form-group">
-                <label for="ubicacion">Ubicación dentro del juego</label>
-                <input 
-                    type="text" 
-                    id="ubicacion"
-                    name="ubicacion" 
-                    placeholder="Ejemplo: Capítulo 2, Zona inicial, DLC, etc."
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="dificultad">Dificultad</label>
-                <select name="dificultad" id="dificultad" required>
-                    <option value="">Selecciona una dificultad</option>
-                    <option value="Fácil">Fácil</option>
-                    <option value="Media">Media</option>
-                    <option value="Difícil">Difícil</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="video_url">Video de apoyo</label>
-                <input 
-                    type="url" 
-                    id="video_url"
-                    name="video_url" 
-                    placeholder="Opcional: enlace de YouTube"
-                >
-            </div>
-
-            <button type="submit" class="btn">Enviar guía</button>
+            <div class="form-group"><label for="descripcion_corta">Descripción corta</label>
+                <input type="text" id="descripcion_corta" name="descripcion_corta" maxlength="255" value="<?php echo htmlspecialchars($g["descripcion_corta"]); ?>" required></div>
+            <div class="form-group"><label for="portada">Portada (máx. 2 MB)</label>
+                <?php if ($g["imagen"]): ?><img class="portada-previa" src="assets/img/guias/<?php echo htmlspecialchars($g["imagen"]); ?>" alt="Portada actual"><?php endif; ?>
+                <input type="file" id="portada" name="portada" accept="image/jpeg,image/png,image/gif,image/webp"></div>
+            <div class="form-group"><label for="contenido">Contenido</label>
+                <textarea id="contenido" name="contenido" data-editor required><?php echo htmlspecialchars($g["contenido"]); ?></textarea></div>
+            <div class="form-group"><label for="ubicacion">Ubicación en el juego (opcional)</label>
+                <input type="text" id="ubicacion" name="ubicacion" maxlength="255" value="<?php echo htmlspecialchars($g["ubicacion"]); ?>"></div>
+            <div class="form-group"><label for="video_url">Video (opcional)</label>
+                <input type="url" id="video_url" name="video_url" maxlength="255" value="<?php echo htmlspecialchars($g["video_url"]); ?>"></div>
+            <button type="submit" class="btn"><?php echo $id_guia ? "Guardar cambios" : "Publicar guía"; ?></button>
         </form>
     </section>
 </main>
-
+<script src="assets/js/editor.js?v=1"></script>
 <?php include "includes/footer.php"; ?>

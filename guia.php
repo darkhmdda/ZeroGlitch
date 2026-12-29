@@ -407,6 +407,8 @@ include "includes/header.php";
             Volver a guías
         </a>
 
+        <?php include "includes/comentarios.php"; ?>
+
     </article>
 
 </main>

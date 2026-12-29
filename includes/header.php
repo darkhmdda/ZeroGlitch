@@ -11,7 +11,7 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Zero Glitch</title>
     <script>try{if(localStorage.getItem("zg-tema")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
-    <link rel="stylesheet" href="assets/css/style.css?v=16">
+    <link rel="stylesheet" href="assets/css/style.css?v=17">
 </head>
 <body>
 
@@ -47,6 +47,10 @@ if (session_status() === PHP_SESSION_NONE) {
                     <a href="admin/juegos-sugeridos.php">Juegos sugeridos</a>
                     <a href="admin/soporte.php">Mensajes de soporte</a>
                     <a href="importar-guia.php">Importar de Steam</a>
+                    <a href="admin/juegos-steam.php">Juegos desde Steam</a>
+                    <a href="admin/comentarios.php">Comentarios</a>
+                    <a href="mis-guias.php">Mis guías</a>
+                    <a href="crear-guia.php">Crear guía</a>
                     <a href="admin/restablecer.php">Restablecer contraseña</a>
                 </div>
             </details>
@@ -61,15 +65,28 @@ if (session_status() === PHP_SESSION_NONE) {
             </span>
 
             <a class="nav-create-guide" href="crear-guia.php">Crear guía</a>
-            <a href="importar-guia.php">Importar</a>
-            <a href="perfil.php">Perfil</a>
-            <a href="logout.php?csrf=<?php echo csrf_token(); ?>">Cerrar sesión</a>
+
+            <details class="nav-dropdown">
+                <summary>Mi cuenta</summary>
+                <div class="nav-dropdown-menu">
+                    <a href="perfil.php">Perfil</a>
+                    <a href="mis-guias.php">Mis guías</a>
+                    <a href="importar-guia.php">Importar de Steam</a>
+                    <a href="logout.php?csrf=<?php echo csrf_token(); ?>">Cerrar sesión</a>
+                </div>
+            </details>
 
         <?php else: ?>
 
             <a href="registro.php">Registro</a>
             <a href="login.php">Login</a>
 
+        <?php endif; ?>
+        <?php if (zg_usuario() && isset($pdo)):
+            $sinLeer = $pdo->prepare("SELECT COUNT(*) FROM notificaciones WHERE id_usuario = ? AND leida = 0");
+            $sinLeer->execute([zg_usuario()]);
+            $sinLeer = (int) $sinLeer->fetchColumn(); ?>
+            <a href="notificaciones.php">Avisos<?php if ($sinLeer): ?> <b class="badge-count"><?php echo $sinLeer; ?></b><?php endif; ?></a>
         <?php endif; ?>
         <button type="button" class="tema-btn" id="temaBtn" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro u oscuro">◐</button>
     </nav>

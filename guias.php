@@ -45,6 +45,18 @@ if ($idCategoria) {
     $params["id_categoria"] = $idCategoria;
 }
 
+$idJuego = filter_input(INPUT_GET, "juego", FILTER_VALIDATE_INT) ?: 0;
+$filtroDificultad = is_string($_GET["dificultad"] ?? null) ? $_GET["dificultad"] : "";
+
+if ($idJuego) {
+    $sql .= " AND guias.id_juego = :id_juego ";
+    $params["id_juego"] = $idJuego;
+}
+if ($filtroDificultad !== "") {
+    $sql .= " AND guias.dificultad = :dificultad ";
+    $params["dificultad"] = $filtroDificultad;
+}
+
 $sql .= "
     GROUP BY 
         guias.id_guia,
@@ -61,6 +73,16 @@ $sql .= "
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $guias = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$porPagina = 12;
+$total = count($guias);
+$paginas = max(1, (int) ceil($total / $porPagina));
+$pagina = max(1, min($paginas, (int) ($_GET["pagina"] ?? 1)));
+$guias = array_slice($guias, ($pagina - 1) * $porPagina, $porPagina);
+
+$listaJuegos = $pdo->query("SELECT id_juego, nombre FROM juegos ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
+$listaCategorias = $pdo->query("SELECT id_categoria, nombre FROM categorias ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
+$listaDificultades = $pdo->query("SELECT DISTINCT dificultad FROM guias WHERE estado = 'aprobada' AND dificultad <> '' ORDER BY dificultad")->fetchAll(PDO::FETCH_COLUMN);
 ?>
 
 <main class="container">
@@ -83,6 +105,21 @@ $guias = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 Ver todas las guías
             </a>
         <?php endif; ?>
+
+        <form method="GET" class="filters">
+            <select name="juego" aria-label="Juego"><option value="">Todos los juegos</option>
+            <?php foreach ($listaJuegos as $j): ?><option value="<?php echo $j["id_juego"]; ?>" <?php echo $idJuego == $j["id_juego"] ? "selected" : ""; ?>><?php echo htmlspecialchars($j["nombre"]); ?></option><?php endforeach; ?>
+            </select>
+            <select name="categoria" aria-label="Categoría"><option value="">Todas las categorías</option>
+            <?php foreach ($listaCategorias as $c): ?><option value="<?php echo $c["id_categoria"]; ?>" <?php echo $idCategoria == $c["id_categoria"] ? "selected" : ""; ?>><?php echo htmlspecialchars($c["nombre"]); ?></option><?php endforeach; ?>
+            </select>
+            <select name="dificultad" aria-label="Dificultad"><option value="">Cualquier dificultad</option>
+            <?php foreach ($listaDificultades as $d): ?><option <?php echo $filtroDificultad === $d ? "selected" : ""; ?>><?php echo htmlspecialchars($d); ?></option><?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn">Filtrar</button>
+            <a class="btn secondary-btn" href="guias.php">Limpiar</a>
+            <span class="card-meta"><?php echo $total; ?> guía(s)</span>
+        </form>
 
         <?php if (count($guias) > 0): ?>
 
@@ -163,6 +200,14 @@ $guias = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 </p>
             <?php endif; ?>
 
+        <?php endif; ?>
+
+        <?php if ($paginas > 1): ?>
+            <nav class="pager" aria-label="Páginas">
+                <?php for ($n = 1; $n <= $paginas; $n++): ?>
+                    <a class="btn <?php echo $n === $pagina ? "" : "secondary-btn"; ?>" href="guias.php?<?php echo htmlspecialchars(http_build_query(array_merge($_GET, ["pagina" => $n]))); ?>"><?php echo $n; ?></a>
+                <?php endfor; ?>
+            </nav>
         <?php endif; ?>
 
     </section>

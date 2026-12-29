@@ -365,13 +365,12 @@ $guias = $pdo->query($sqlGuias)->fetchAll(PDO::FETCH_ASSOC);
             <div class="form-group">
     <label for="contenido">Contenido de la guía</label>
 
-    <textarea 
+    <textarea data-editor 
         id="contenido"
         name="contenido" 
         placeholder="Contenido completo de la guía"
         required
     ><?php echo htmlspecialchars($guiaEditar['contenido'] ?? ''); ?></textarea>
-<p class="form-help">Para ocultar spoilers: &lt;details&gt;&lt;summary&gt;Jefe final&lt;/summary&gt;&lt;p&gt;Texto oculto&lt;/p&gt;&lt;/details&gt;</p>
 
     <div class="html-help">
         <p>
@@ -575,5 +574,6 @@ $guias = $pdo->query($sqlGuias)->fetchAll(PDO::FETCH_ASSOC);
 
 </main>
 
+<script src="../assets/js/editor.js?v=1"></script>
 </body>
 </html>

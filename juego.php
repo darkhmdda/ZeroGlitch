@@ -224,6 +224,18 @@ $guias = $stmtGuias->fetchAll(PDO::FETCH_ASSOC);
         <a class="btn secondary-btn" href="juegos.php">Volver a juegos</a>
     </section>
 
+    <?php
+        if (zg_usuario()) {
+            require_once "includes/progreso-juegos.php";
+            $mio = zg_progreso_juegos($pdo, zg_usuario(), $id);
+            if ($mio) {
+                echo '<section class="section"><h2>Tu progreso</h2>';
+                zg_barras_progreso($mio);
+                echo '</section>';
+            }
+        }
+    ?>
+
 </main>
 
 <?php include "includes/footer.php"; ?>

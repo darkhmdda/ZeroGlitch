@@ -72,11 +72,23 @@
     let puntos = [...guia.querySelectorAll("h3")];
     if (!puntos.length) puntos = [...guia.querySelectorAll("li")];
     if (puntos.length) {
-        const clave = "zg-check-" + id;
+        const clave = "zg-check-" + (window.ZG && ZG.usuario ? "c-" : "") + id;
         let hechos;
         try { hechos = new Set(JSON.parse(leer(clave) || "[]")); } catch (e) { hechos = new Set(); }
         const contador = crear("span", "check-count");
         const contar = () => (contador.textContent = hechos.size + " de " + puntos.length + " completados");
+        const cuenta = window.ZG && ZG.usuario;
+        const enviar = () => {
+            if (!cuenta) return;
+            const d = new FormData();
+            d.append("csrf", ZG.csrf);
+            d.append("id", id);
+            d.append("hechos", JSON.stringify([...hechos]));
+            d.append("total", new Set(puntos.map((p) => p.textContent.trim())).size);
+            fetch("progreso.php", { method: "POST", body: d, keepalive: hechos.size < 500 })
+                .then((r) => { if (!r.ok) throw new Error(); })
+                .catch(() => (contador.textContent = "No se pudo guardar en tu cuenta"));
+        };
 
         puntos.forEach((p) => {
             const nombre = p.textContent.trim();
@@ -90,6 +102,7 @@
                 p.classList.toggle("done", caja.checked);
                 guardar(clave, JSON.stringify([...hechos]));
                 contar();
+                enviar();
             });
             p.prepend(caja);
         });
@@ -97,6 +110,24 @@
         const actuales = new Set(puntos.map((p) => p.textContent.trim()));
         hechos = new Set([...hechos].filter((n) => actuales.has(n)));
         contar();
+
+        // La cuenta manda sobre lo guardado en el navegador
+        if (cuenta) {
+            fetch("progreso.php?id=" + encodeURIComponent(id))
+                .then((r) => r.json())
+                .then((j) => {
+                    if (!Array.isArray(j.hechos)) return;
+                    hechos = new Set(j.hechos.filter((n) => actuales.has(n)));
+                    puntos.forEach((p) => {
+                        const caja = p.querySelector(".check-box");
+                        caja.checked = hechos.has(p.textContent.trim());
+                        p.classList.toggle("done", caja.checked);
+                    });
+                    guardar(clave, JSON.stringify([...hechos]));
+                    contar();
+                })
+                .catch(() => {});
+        }
 
         boton("Checklist", (b) => {
             const activo = guia.classList.toggle("checking");
@@ -107,6 +138,21 @@
         herramientas.append(contador);
     }
 
-    if (herramientas.children.length) guia.before(herramientas);
-    if (indice) guia.before(indice);
+    // En pantallas anchas: indice y herramientas al lado del texto
+    if (indice || herramientas.children.length) {
+        const zona = crear("div", "guide-layout");
+        const lado = crear("aside", "guide-side");
+        const cuerpo = crear("div", "guide-main");
+        guia.before(zona);
+        lado.append(herramientas);
+        if (indice) lado.append(indice);
+        cuerpo.append(guia);
+        zona.append(lado, cuerpo);
+        if (indice && matchMedia("(min-width: 1100px)").matches) indice.open = true;
+    }
 })();
+
+// Cierra los menus al tocar fuera
+document.addEventListener("click", (e) => {
+    document.querySelectorAll(".nav-dropdown[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+});

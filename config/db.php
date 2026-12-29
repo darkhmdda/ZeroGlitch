@@ -14,6 +14,8 @@ if (is_file(__DIR__ . "/db.local.php")) {
 try {
     $pdo = new PDO("mysql:host=$host;port=$puerto;dbname=$dbname;charset=utf8mb4", $user, $password);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    require_once dirname(__DIR__) . "/includes/esquema.php";
+    zg_preparar($pdo);
 } catch (PDOException $e) {
     error_log("Error de conexion: " . $e->getMessage());
     http_response_code(500);

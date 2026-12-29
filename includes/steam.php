@@ -174,6 +174,7 @@ function steam_datos($html) {
         "juego" => mb_substr($texto("//div[" . $con("apphub_AppName") . "]"), 0, 100),
         "portada" => $texto('//img[@id="previewImage"]/@src') ?: $texto('//meta[@property="og:image"]/@content'),
         "contenido" => $contenido,
+        "appid" => preg_match('#steamcommunity\.com/app/(\d+)#', $html, $m) ? (int) $m[1] : 0,
     ];
 }
 
@@ -197,4 +198,60 @@ function steam_imagen($url, $carpeta, $nombre) {
     }
     $archivo = $nombre . "." . $tipos[$info[2]];
     return file_put_contents($carpeta . $archivo, $datos) ? $archivo : null;
+}
+
+// Busca el id de un juego en la tienda de Steam por nombre exacto
+function steam_buscar_juego($nombre) {
+    $j = json_decode(steam_descargar("https://store.steampowered.com/api/storesearch/?l=spanish&cc=mx&term=" . rawurlencode($nombre)), true);
+    $limpio = fn($t) => mb_strtolower(preg_replace('/[^\p{L}\p{N}]+/u', '', $t));
+    foreach ($j["items"] ?? [] as $i) {
+        if ($limpio($i["name"]) === $limpio($nombre)) {
+            return (int) $i["id"];
+        }
+    }
+    return 0;
+}
+
+// Nombre, genero, plataformas, descripcion y portada desde la tienda
+function steam_ficha_juego($appid) {
+    $appid = (int) $appid;
+    $j = json_decode(steam_descargar("https://store.steampowered.com/api/appdetails?l=spanish&appids=$appid"), true);
+    if (empty($j[$appid]["success"])) {
+        throw new RuntimeException("Steam no devolvió datos de ese juego.");
+    }
+    $d = $j[$appid]["data"];
+    $sistemas = array_keys(array_filter($d["platforms"] ?? []));
+    $plataformas = implode(" / ", array_map(fn($p) => ["windows" => "PC", "mac" => "macOS", "linux" => "Linux"][$p] ?? $p, $sistemas));
+    $carpeta = dirname(__DIR__) . "/assets/img/juegos/";
+    if (!is_dir($carpeta)) {
+        mkdir($carpeta, 0755, true);
+    }
+    return [
+        "nombre" => mb_substr($d["name"] ?? "", 0, 100),
+        "plataforma" => mb_substr($plataformas ?: "PC", 0, 100),
+        "genero" => mb_substr(implode(" / ", array_column($d["genres"] ?? [], "description")), 0, 100),
+        "descripcion" => trim(html_entity_decode(strip_tags($d["short_description"] ?? ""), ENT_QUOTES, "UTF-8")),
+        "imagen" => steam_imagen($d["header_image"] ?? "", $carpeta, "steam_$appid") ?? "",
+    ];
+}
+
+// Rellena solo lo que falta, sin pisar lo que ya escribiste
+function steam_completar_juego($pdo, $idJuego, $appid = 0) {
+    $s = $pdo->prepare("SELECT * FROM juegos WHERE id_juego = ?");
+    $s->execute([$idJuego]);
+    $j = $s->fetch(PDO::FETCH_ASSOC);
+    if (!$j || ($j["imagen"] && $j["genero"] && $j["genero"] !== "Sin clasificar")) {
+        return false;
+    }
+    $appid = $appid ?: steam_buscar_juego($j["nombre"]);
+    if (!$appid) {
+        throw new RuntimeException("No encontré \"{$j["nombre"]}\" en Steam. Usa el enlace de su tienda.");
+    }
+    $f = steam_ficha_juego($appid);
+    $sinGenero = !$j["genero"] || $j["genero"] === "Sin clasificar";
+    $generica = !$j["descripcion"] || $j["descripcion"] === "Guías de " . $j["nombre"] . ".";
+    $pdo->prepare("UPDATE juegos SET plataforma = ?, genero = ?, descripcion = ?, imagen = ? WHERE id_juego = ?")
+        ->execute([$sinGenero ? $f["plataforma"] : $j["plataforma"], $sinGenero ? $f["genero"] : $j["genero"],
+                   $generica ? $f["descripcion"] : $j["descripcion"], $j["imagen"] ?: $f["imagen"], $idJuego]);
+    return true;
 }

@@ -462,6 +462,15 @@ include "includes/header.php";
 
     </section>
 
+    <?php
+        require_once "includes/progreso-juegos.php";
+        $progresoJuegos = zg_progreso_juegos($pdo, $id_usuario);
+    ?>
+    <section class="section">
+        <h2>Mi progreso por juego</h2>
+        <?php if ($progresoJuegos) { zg_barras_progreso($progresoJuegos); } else { echo '<p class="section-text">Abre una guía, activa el checklist y marca lo que completes.</p>'; } ?>
+    </section>
+
 </main>
 
 <?php include "includes/footer.php"; ?>

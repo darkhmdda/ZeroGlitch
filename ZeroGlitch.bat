@@ -9,7 +9,7 @@ set "PHP=%XAMPP%\php\php.exe"
 set "MYSQL=%XAMPP%\mysql\bin\mysql.exe"
 set "DUMP=%XAMPP%\mysql\bin\mysqldump.exe"
 set "BD=zero_glitch"
-set "URL=http://127.0.0.1:8000"
+set "URL=http://127.0.0.1:8010"
 
 :menu
 cls
@@ -60,15 +60,15 @@ call :mysql_on || goto fin
     echo Falta la base de datos. Usa primero la opcion 3.
     goto fin
 )
-netstat -ano | findstr /C:"127.0.0.1:8000 " | findstr /C:"0.0.0.0:0" >nul
-if errorlevel 1 start "ZeroGlitch-PHP" /min "%PHP%" -S 127.0.0.1:8000 -t "%CD%"
+netstat -ano | findstr /C:"127.0.0.1:8010 " | findstr /C:"0.0.0.0:0" >nul
+if errorlevel 1 start "ZeroGlitch-PHP" /min "%PHP%" -S 127.0.0.1:8010 -t "%CD%"
 timeout /t 2 /nobreak >nul
 start "" %URL%/index.php
 echo Pagina encendida en %URL%
 goto fin
 
 :apagar
-for /f "tokens=5" %%p in ('netstat -ano ^| findstr /C:"127.0.0.1:8000 " ^| findstr /C:"0.0.0.0:0"') do taskkill /PID %%p /F >nul
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr /C:"127.0.0.1:8010 " ^| findstr /C:"0.0.0.0:0"') do taskkill /PID %%p /F >nul
 "%XAMPP%\mysql\bin\mysqladmin.exe" -u root shutdown >nul 2>&1
 echo Pagina y MySQL apagados.
 goto fin
