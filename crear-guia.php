@@ -162,6 +162,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         placeholder="Escribe aquí la explicación completa de la guía..."
         required
     ></textarea>
+<p class="form-help">Para ocultar spoilers: &lt;details&gt;&lt;summary&gt;Jefe final&lt;/summary&gt;&lt;p&gt;Texto oculto&lt;/p&gt;&lt;/details&gt;</p>
 
     <div class="html-help">
         <p>

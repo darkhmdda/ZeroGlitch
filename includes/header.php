@@ -10,7 +10,8 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Zero Glitch</title>
-    <link rel="stylesheet" href="assets/css/style.css?v=14">
+    <script>try{if(localStorage.getItem("zg-tema")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+    <link rel="stylesheet" href="assets/css/style.css?v=15">
 </head>
 <body>
 
@@ -45,6 +46,7 @@ if (session_status() === PHP_SESSION_NONE) {
                     <a href="admin/guias.php">Administrar guías</a>
                     <a href="admin/juegos-sugeridos.php">Juegos sugeridos</a>
                     <a href="admin/soporte.php">Mensajes de soporte</a>
+                    <a href="importar-guia.php">Importar de Steam</a>
                     <a href="admin/restablecer.php">Restablecer contraseña</a>
                 </div>
             </details>
@@ -59,6 +61,7 @@ if (session_status() === PHP_SESSION_NONE) {
             </span>
 
             <a class="nav-create-guide" href="crear-guia.php">Crear guía</a>
+            <a href="importar-guia.php">Importar</a>
             <a href="perfil.php">Perfil</a>
             <a href="logout.php?csrf=<?php echo csrf_token(); ?>">Cerrar sesión</a>
 
@@ -68,5 +71,6 @@ if (session_status() === PHP_SESSION_NONE) {
             <a href="login.php">Login</a>
 
         <?php endif; ?>
+        <button type="button" class="tema-btn" id="temaBtn" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro u oscuro">◐</button>
     </nav>
 </header>

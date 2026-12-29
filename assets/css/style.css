@@ -1905,3 +1905,41 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--primary-hover);
     .container { width: calc(100% - 26px); margin-top: 20px; }
     .search-box input { width: 100%; }
 }
+
+/* ===== Lectura comoda, spoilers, checklist y tema claro ===== */
+body { font-size: 16px; }
+.guide-page:not(.account-card) { max-width: 880px; margin-inline: auto; padding: clamp(18px, 4vw, 40px); }
+.guide-content { font-size: 17px; line-height: 1.75; }
+.guide-content h2, .guide-content h3 { scroll-margin-top: 16px; }
+.guide-content h2 { margin-top: 36px; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-size: 23px; }
+.guide-content img { display: block; margin-inline: auto; height: auto; }
+.guide-content details { margin: 14px 0; padding: 12px 14px; border: 1px dashed var(--border-strong); border-radius: 10px; }
+.guide-content summary, .toc summary { cursor: pointer; font-weight: 800; color: var(--primary-hover); }
+.reader-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 20px 0 0; }
+.reader-tools .btn { margin: 0; }
+.check-count { color: var(--text-muted); font-size: 13px; }
+.check-box { display: none; width: 18px; height: 18px; margin-right: 10px; accent-color: var(--primary); vertical-align: -2px; cursor: pointer; }
+.checking .check-box { display: inline-block; }
+.checking .done { opacity: 0.55; text-decoration: line-through; }
+.toc { margin: 14px 0; padding: 12px 16px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px; }
+.toc ul { list-style: none; margin-top: 8px; max-height: 320px; overflow: auto; }
+.toc li { padding: 4px 0; }
+.toc li.sub { padding-left: 16px; }
+.toc a { color: var(--text-soft); text-decoration: none; }
+.toc a:hover { color: var(--primary); }
+.read-progress { position: fixed; top: 0; left: 0; z-index: 50; width: 0; height: 3px; background: var(--primary); }
+.back-top { position: fixed; right: 18px; bottom: 18px; z-index: 40; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--primary); color: #17191f; font-size: 20px; cursor: pointer; display: none; }
+.back-top.show { display: block; }
+.tema-btn { width: 36px; height: 36px; border: 1px solid #484e5b; border-radius: 9px; background: #292d36; color: #f4f1ea; cursor: pointer; }
+
+:root[data-theme="light"] {
+    color-scheme: light;
+    --bg-main: #f4f2ee; --bg-card: #ffffff; --bg-soft: #f0ede7; --border: #dcd7ce; --border-strong: #b9b2a6;
+    --input-bg: #ffffff; --input-border: #c9c3b8; --text-main: #1d1f25; --text-muted: #5f6571; --text-soft: #333741;
+    --primary-hover: #a84a0a; --primary-soft: #422c20; --accent: #333741; --shadow: 0 6px 20px rgba(0,0,0,0.06);
+}
+/* La barra sigue oscura para que el logo se lea */
+:root[data-theme="light"] .header { --accent: #c1c6cf; --primary-hover: #ffad62; --bg-card: #22252d; --bg-soft: #292d36; --border: #3d424e; --text-main: #f4f1ea; }
+:root[data-theme="light"] .secondary-btn { background: #ece8e1; border-color: #cfc9be; color: #25272e; }
+:root[data-theme="light"] .admin-table th { background: #ece8e1; color: #8a3d08; }
+:root[data-theme="light"] .btn.active-action-btn { background: var(--primary); color: #17191f; }

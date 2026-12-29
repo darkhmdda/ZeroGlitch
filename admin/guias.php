@@ -371,6 +371,7 @@ $guias = $pdo->query($sqlGuias)->fetchAll(PDO::FETCH_ASSOC);
         placeholder="Contenido completo de la guía"
         required
     ><?php echo htmlspecialchars($guiaEditar['contenido'] ?? ''); ?></textarea>
+<p class="form-help">Para ocultar spoilers: &lt;details&gt;&lt;summary&gt;Jefe final&lt;/summary&gt;&lt;p&gt;Texto oculto&lt;/p&gt;&lt;/details&gt;</p>
 
     <div class="html-help">
         <p>

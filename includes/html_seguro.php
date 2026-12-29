@@ -41,7 +41,9 @@ function limpiarNodosHtml($nodos, $documentoSalida, $destino) {
         "blockquote",
         "a",
         "br",
-        "img"
+        "img",
+        "details",
+        "summary"
     ];
 
     foreach ($nodos as $nodo) {
