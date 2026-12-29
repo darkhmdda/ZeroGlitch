@@ -1,5 +1,5 @@
 <?php
-// Importa los datos basicos de una guia publica de Steam (no copia el articulo)
+// Importa una guia publica de Steam con su contenido, dando credito al autor
 
 function steam_url_valida($url) {
     $p = parse_url(trim($url));
@@ -50,6 +50,88 @@ function steam_descargar($url) {
     return $cuerpo;
 }
 
+function steam_clase($nodo, $clase) {
+    return in_array($clase, preg_split('/\s+/', $nodo->getAttribute("class")), true);
+}
+
+// Steam envuelve los enlaces externos en "linkfilter"
+function steam_enlace($url) {
+    if (str_contains($url, "steamcommunity.com/linkfilter/")) {
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+        $url = $q["u"] ?? $q["url"] ?? $url;
+    }
+    return is_string($url) && preg_match('#^https?://#i', $url) ? $url : "";
+}
+
+// Convierte el formato de Steam al HTML que admite Zero Glitch
+function steam_convertir($nodo) {
+    $html = "";
+    foreach ($nodo->childNodes as $h) {
+        if ($h->nodeType === XML_TEXT_NODE) {
+            $html .= htmlspecialchars($h->nodeValue);
+            continue;
+        }
+        if ($h->nodeType !== XML_ELEMENT_NODE) {
+            continue;
+        }
+        $t = strtolower($h->nodeName);
+        if (in_array($t, ["script", "style", "noscript"], true)) {
+            continue;
+        }
+        if ($t === "br") {
+            $html .= "<br>";
+            continue;
+        }
+        if ($t === "img") {
+            $src = $h->getAttribute("src");
+            if (str_starts_with($src, "https://")) {
+                $html .= '<img src="' . htmlspecialchars($src) . '" alt="">';
+            }
+            continue;
+        }
+        if ($t === "iframe") {
+            $src = steam_enlace($h->getAttribute("src"));
+            if ($src) {
+                $html .= '<p><a href="' . htmlspecialchars($src) . '">Ver video</a></p>';
+            }
+            continue;
+        }
+
+        $dentro = steam_convertir($h);
+        $video = $h->getAttribute("data-youtube");
+
+        if ($video !== "" && preg_match('/^[\w-]{6,20}$/', $video)) {
+            $html .= '<p><a href="https://www.youtube.com/watch?v=' . $video . '">Ver video en YouTube</a></p>';
+        } elseif (steam_clase($h, "bb_h1") || steam_clase($h, "bb_h2") || steam_clase($h, "bb_h3")) {
+            $html .= "<h3>$dentro</h3>";
+        } elseif (steam_clase($h, "bb_spoiler")) {
+            $html .= "<details><summary>Spoiler</summary>$dentro</details>";
+        } elseif (steam_clase($h, "bb_table")) {
+            $html .= "<table>$dentro</table>";
+        } elseif (steam_clase($h, "bb_table_tr")) {
+            $html .= "<tr>$dentro</tr>";
+        } elseif (steam_clase($h, "bb_table_th")) {
+            $html .= "<th>$dentro</th>";
+        } elseif (steam_clase($h, "bb_table_td")) {
+            $html .= "<td>$dentro</td>";
+        } elseif ($t === "b" || $t === "strong") {
+            $html .= "<strong>$dentro</strong>";
+        } elseif ($t === "i" || $t === "em") {
+            $html .= "<em>$dentro</em>";
+        } elseif (in_array($t, ["ul", "ol", "li", "blockquote", "p"], true)) {
+            $html .= "<$t>$dentro</$t>";
+        } elseif ($t === "a") {
+            $href = steam_enlace($h->getAttribute("href"));
+            // Un enlace que solo amplia una imagen no hace falta
+            $soloImagen = $h->getElementsByTagName("img")->length > 0;
+            $html .= ($href && !$soloImagen) ? '<a href="' . htmlspecialchars($href) . "\">$dentro</a>" : $dentro;
+        } else {
+            $html .= $t === "div" ? $dentro . "<br>" : $dentro;
+        }
+    }
+    return $html;
+}
+
 function steam_datos($html) {
     libxml_use_internal_errors(true);
     $d = new DOMDocument();
@@ -57,23 +139,62 @@ function steam_datos($html) {
     libxml_clear_errors();
     $x = new DOMXPath($d);
     $texto = fn($ruta) => trim($x->evaluate("string($ruta)"));
+    $con = fn($c) => "contains(concat(' ', normalize-space(@class), ' '), ' $c ')";
 
-    $titulo = $texto('//div[contains(@class,"workshopItemTitle")]')
-        ?: $texto('//meta[@property="og:title"]/@content') ?: $texto('//title');
+    $titulo = $texto("//div[" . $con("workshopItemTitle") . "]") ?: $texto('//meta[@property="og:title"]/@content');
     $titulo = preg_replace('/^Steam Community\s*::\s*(Guide|Guía)\s*::\s*/iu', '', $titulo);
-    $titulo = preg_replace('/\s*::\s*Steam Community.*$/iu', '', $titulo);
 
-    if ($titulo === "" || stripos($titulo, "Error") === 0) {
-        throw new RuntimeException("No encontré una guía en ese enlace.");
+    $contenido = "";
+    $intro = $x->query("//div[" . $con("guideTopDescription") . "]")->item(0);
+    if ($intro) {
+        $contenido .= steam_convertir($intro) . "\n";
+    }
+    $secciones = 0;
+    foreach ($x->query("//div[" . $con("subSection") . "]") as $seccion) {
+        $nombre = trim($x->evaluate("string(.//div[" . $con("subSectionTitle") . "])", $seccion));
+        $cuerpo = $x->query(".//div[" . $con("subSectionDesc") . "]", $seccion)->item(0);
+        if (!$cuerpo) {
+            continue;
+        }
+        $contenido .= "<h2>" . htmlspecialchars($nombre) . "</h2>\n" . steam_convertir($cuerpo) . "\n";
+        $secciones++;
     }
 
-    $autor = $texto('//div[contains(@class,"friendBlockContent")]/text()[1]');
-    $desc = $texto('//meta[@property="og:description"]/@content') ?: $texto('//meta[@name="Description"]/@content')
-        ?: $texto('//meta[@name="description"]/@content');
+    if ($titulo === "" || $secciones === 0) {
+        throw new RuntimeException("No pude leer el contenido. La guía puede ser privada o Steam cambió su formato.");
+    }
+
+    $autor = $texto("//div[" . $con("friendBlockContent") . "]/text()[1]");
+    $desc = $texto('//meta[@property="og:description"]/@content') ?: trim($intro ? $intro->textContent : "") ?: $titulo;
 
     return [
         "titulo" => mb_substr($titulo, 0, 150),
         "autor" => mb_substr($autor !== "" ? $autor : "Autor no identificado", 0, 80),
-        "descripcion" => mb_substr($desc, 0, 250),
+        "descripcion" => mb_substr(preg_replace('/\s+/u', ' ', $desc), 0, 250),
+        "juego" => mb_substr($texto("//div[" . $con("apphub_AppName") . "]"), 0, 100),
+        "portada" => $texto('//img[@id="previewImage"]/@src') ?: $texto('//meta[@property="og:image"]/@content'),
+        "contenido" => $contenido,
     ];
+}
+
+// Guarda una imagen de Steam en la carpeta indicada; devuelve el nombre o null
+function steam_imagen($url, $carpeta, $nombre) {
+    $p = parse_url($url);
+    $host = strtolower($p["host"] ?? "");
+    if (($p["scheme"] ?? "") !== "https" || isset($p["port"]) || isset($p["user"])
+        || !preg_match('/(^|\.)(steamusercontent\.com|steamstatic\.com|steamuserimages-a\.akamaihd\.net)$/', $host)) {
+        return null;
+    }
+    try {
+        $datos = steam_descargar($url);
+    } catch (RuntimeException $e) {
+        return null;
+    }
+    $tipos = [IMAGETYPE_JPEG => "jpg", IMAGETYPE_PNG => "png", IMAGETYPE_GIF => "gif", IMAGETYPE_WEBP => "webp"];
+    $info = @getimagesizefromstring($datos);
+    if (!$info || !isset($tipos[$info[2]])) {
+        return null;
+    }
+    $archivo = $nombre . "." . $tipos[$info[2]];
+    return file_put_contents($carpeta . $archivo, $datos) ? $archivo : null;
 }

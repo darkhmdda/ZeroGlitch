@@ -11,7 +11,7 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Zero Glitch</title>
     <script>try{if(localStorage.getItem("zg-tema")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
-    <link rel="stylesheet" href="assets/css/style.css?v=15">
+    <link rel="stylesheet" href="assets/css/style.css?v=16">
 </head>
 <body>
 

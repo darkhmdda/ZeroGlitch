@@ -43,7 +43,11 @@ function limpiarNodosHtml($nodos, $documentoSalida, $destino) {
         "br",
         "img",
         "details",
-        "summary"
+        "summary",
+        "table",
+        "tr",
+        "th",
+        "td"
     ];
 
     foreach ($nodos as $nodo) {

@@ -1943,3 +1943,7 @@ body { font-size: 16px; }
 :root[data-theme="light"] .secondary-btn { background: #ece8e1; border-color: #cfc9be; color: #25272e; }
 :root[data-theme="light"] .admin-table th { background: #ece8e1; color: #8a3d08; }
 :root[data-theme="light"] .btn.active-action-btn { background: var(--primary); color: #17191f; }
+
+.guide-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 16px 0; }
+.guide-content th, .guide-content td { border: 1px solid var(--border); padding: 8px 12px; vertical-align: top; }
+.guide-content { overflow-wrap: anywhere; }
