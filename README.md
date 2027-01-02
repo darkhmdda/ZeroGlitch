@@ -1,18 +1,15 @@
 <div align="center">
 
-<img src="docs/readme/banner.svg" alt="Zero Glitch — la guía exacta, sin perder tiempo" width="100%">
+<img src="assets/img/logo-zero-glitch.png" alt="Logo de Zero Glitch" width="210">
 
 <br>
 
-<p>
-  <strong>NO TE QUEDES ATASCADO. ENCUENTRA EL CAMINO.</strong>
-</p>
-
-<p>
-  Un lugar para descubrir soluciones, compartir conocimiento y seguir avanzando en tus videojuegos favoritos.
-</p>
+<img src="docs/readme/banner.svg" alt="Zero Glitch — Game Discovery System" width="100%">
 
 <br>
+
+<p><strong>NO TE QUEDES ATASCADO. ENCUENTRA EL CAMINO.</strong></p>
+<p>Un lugar para descubrir soluciones, compartir conocimiento y seguir avanzando en tus videojuegos favoritos.</p>
 
 <img src="https://img.shields.io/badge/PHP-17191F?style=for-the-badge&logo=php&logoColor=FFAD62" alt="PHP">
 <img src="https://img.shields.io/badge/MySQL-17191F?style=for-the-badge&logo=mysql&logoColor=FFAD62" alt="MySQL">
@@ -22,22 +19,21 @@
 
 <br><br>
 
-<a href="#-conoce-zero-glitch">Explorar</a> ·
-<a href="#-funcionalidades">Funcionalidades</a> ·
-<a href="#-puesta-en-marcha">Instalación</a> ·
-<a href="#-estructura-del-proyecto">Estructura</a>
+<a href="#-el-sistema">EL SISTEMA</a> ·
+<a href="#-exploración">EXPLORACIÓN</a> ·
+<a href="#-funcionalidades">FUNCIONALIDADES</a> ·
+<a href="#-instalación">INSTALACIÓN</a> ·
+<a href="#-estructura">ESTRUCTURA</a>
 
 </div>
 
 <br>
 
-<p align="center">
-  <img src="docs/readme/vitrina.webp" alt="Zero Glitch en escritorio y móvil" width="100%">
-</p>
+<img src="docs/readme/vitrina.webp" alt="Zero Glitch en escritorio y móvil" width="100%">
 
-<img src="docs/readme/divider.svg" alt="" width="100%">
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-## ◈ CONOCE ZERO GLITCH
+## ◈ 01 / EL SISTEMA
 
 **Zero Glitch** es una plataforma web de guías de videojuegos desarrollada con PHP y MySQL. Está pensada para que encontrar una respuesta no se convierta en otra misión: busca un juego, un jefe, un objeto, una ubicación o una estrategia y llega a contenido organizado por la comunidad.
 
@@ -45,38 +41,34 @@ No se trata solamente de leer tutoriales. Zero Glitch reúne herramientas para d
 
 <div align="center">
 
-### La guía exacta, sin perder tiempo.
+### LA GUÍA EXACTA, SIN PERDER TIEMPO.
 
 </div>
 
-<img src="docs/readme/divider.svg" alt="" width="100%">
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-## ◈ EXPLORA. ENCUENTRA. AVANZA.
+## ◈ 02 / EXPLORACIÓN
 
 <table>
 <tr>
 <td width="50%" valign="top">
-
 <img src="docs/readme/juegos.webp" alt="Catálogo de videojuegos" width="100%">
-
-### 01 / Catálogo de juegos
+<h3>01 — GAME DATABASE</h3>
+**Catálogo de videojuegos**
 
 Explora los títulos disponibles y entra a su espacio para encontrar guías relacionadas. Cada juego reúne su información y el contenido publicado por la comunidad.
-
 </td>
 <td width="50%" valign="top">
-
 <img src="docs/readme/guia.webp" alt="Detalle de una guía de Zero Glitch" width="100%">
-
-### 02 / Guías para cada objetivo
+<h3>02 — KNOWLEDGE FILES</h3>
+**Guías para cada objetivo**
 
 Consulta contenido organizado por categoría, tipo, dificultad y etiquetas. Las guías pueden incorporar imágenes, enlaces y vídeos para explicar mejor cada paso.
-
 </td>
 </tr>
 </table>
 
-### Búsqueda que va al punto
+### SEARCH / BÚSQUEDA QUE VA AL PUNTO
 
 La búsqueda permite localizar guías y usuarios a partir de palabras clave. Puedes buscar por título, juego, categoría, etiquetas, autor y términos relacionados con el contenido.
 
@@ -85,9 +77,9 @@ La búsqueda permite localizar guías y usuarios a partir de palabras clave. Pue
 - Localiza perfiles de la comunidad.
 - Filtra guías por juego, categoría y dificultad desde el catálogo.
 
-<img src="docs/readme/divider.svg" alt="" width="100%">
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-## ◈ FUNCIONALIDADES
+## ◈ 03 / FUNCIONALIDADES
 
 Zero Glitch combina consulta de contenido, participación de la comunidad y herramientas de administración.
 
@@ -95,7 +87,7 @@ Zero Glitch combina consulta de contenido, participación de la comunidad y herr
 <tr>
 <td width="50%" valign="top">
 
-### PARA QUIEN ESTÁ EXPLORANDO
+### PLAYER MODE / EXPLORAR
 
 - Consultar guías publicadas.
 - Explorar el catálogo de juegos.
@@ -108,7 +100,7 @@ Zero Glitch combina consulta de contenido, participación de la comunidad y herr
 </td>
 <td width="50%" valign="top">
 
-### PARA QUIEN FORMA PARTE DE LA COMUNIDAD
+### COMMUNITY MODE / PARTICIPAR
 
 - Crear y editar guías con editor visual.
 - Importar guías públicas desde Steam.
@@ -126,7 +118,7 @@ Zero Glitch combina consulta de contenido, participación de la comunidad y herr
 <tr>
 <td colspan="2" valign="top">
 
-### PARA ADMINISTRADORES
+### CONTROL ROOM / ADMINISTRACIÓN
 
 - Aprobar, rechazar, editar y eliminar guías.
 - Administrar el catálogo de videojuegos.
@@ -140,24 +132,24 @@ Zero Glitch combina consulta de contenido, participación de la comunidad y herr
 </tr>
 </table>
 
-### Un recorrido, de principio a fin
+### PLAYER FLOW / RECORRIDO
 
-<pre>
-  DESCUBRIR          CONSULTAR             PARTICIPAR
-      │                  │                     │
-      ▼                  ▼                     ▼
+```text
+  DISCOVER             SEARCH                PLAY
+      │                  │                    │
+      ▼                  ▼                    ▼
   Elegir juego ──► Encontrar una guía ──► Guardar / reaccionar
-      │                  │                     │
-      ▼                  ▼                     ▼
+      │                  │                    │
+      ▼                  ▼                    ▼
   Buscar tema       Seguir los pasos       Compartir conocimiento
                          │
                          ▼
                   Registrar progreso
-</pre>
+```
 
-<img src="docs/readme/divider.svg" alt="" width="100%">
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-## ◈ UNA COMUNIDAD CON CONTENIDO REVISADO
+## ◈ 04 / MODERACIÓN Y COMUNIDAD
 
 Las guías creadas por usuarios pasan por un proceso de revisión antes de aparecer públicamente. Esto permite que los administradores comprueben las publicaciones y mantengan el contenido organizado.
 
@@ -168,11 +160,11 @@ Las guías creadas por usuarios pasan por un proceso de revisión antes de apare
 
 Los jugadores también pueden proponer juegos que todavía no aparecen en el catálogo. Las propuestas quedan pendientes para que el equipo administrador las revise.
 
-<img src="docs/readme/divider.svg" alt="" width="100%">
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-## ◈ TECNOLOGÍAS
+## ◈ 05 / STACK TECNOLÓGICO
 
-| Tecnología | Uso dentro del proyecto |
+| Tecnología | Implementación |
 | :--- | :--- |
 | **PHP** | Lógica del servidor, sesiones, operaciones y páginas dinámicas. |
 | **MySQL** | Almacenamiento de usuarios, juegos, guías, comentarios y demás información. |
@@ -182,20 +174,20 @@ Los jugadores también pueden proponer juegos que todavía no aparecen en el cat
 | **JavaScript** | Interacciones de interfaz y funciones dinámicas del sitio. |
 | **Steam Community** | Importación de guías públicas y apoyo para incorporar juegos. |
 
-<img src="docs/readme/divider.svg" alt="" width="100%">
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-## ◈ PUESTA EN MARCHA
+## ◈ 06 / INSTALACIÓN
 
 Zero Glitch incluye un menú para Windows que facilita las tareas habituales de desarrollo y ejecución local.
 
-### Requisitos
+### REQUISITOS
 
 - Windows.
 - [XAMPP](https://www.apachefriends.org/) con PHP 8 o superior.
 - MySQL incluido con XAMPP.
 - Git, si deseas sincronizar el proyecto con GitHub.
 
-### Instalación local
+### DEPLOY LOCAL
 
 **01.** Instala XAMPP y comprueba que la carpeta de instalación coincida con la ruta configurada en `ZeroGlitch.bat` (por defecto, `C:\xampp`).
 
@@ -217,7 +209,7 @@ Zero Glitch incluye un menú para Windows que facilita las tareas habituales de 
 
 </div>
 
-### Menú de herramientas
+### TOOLKIT / MENÚ DE HERRAMIENTAS
 
 | Opción | Función |
 | :---: | :--- |
@@ -230,7 +222,7 @@ Zero Glitch incluye un menú para Windows que facilita las tareas habituales de 
 | **7** | Bajar cambios de GitHub. |
 | **0** | Salir. |
 
-### Configuración de base de datos
+### CONFIGURACIÓN DE BASE DE DATOS
 
 La configuración predeterminada está preparada para XAMPP local:
 
@@ -245,9 +237,9 @@ Para usar otra configuración, copia `config/db.local.ejemplo.php` como `config/
 > [!CAUTION]
 > **No publiques una copia de la base de datos con información real.** El archivo `database.sql` puede contener datos de cuentas, incluidos correos y hashes de contraseñas. Mantén el repositorio privado mientras ese respaldo contenga información de usuarios y no compartas credenciales.
 
-<img src="docs/readme/divider.svg" alt="" width="100%">
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-## ◈ ESTRUCTURA DEL PROYECTO
+## ◈ 07 / ESTRUCTURA
 
 Una vista general de la organización del código:
 
@@ -268,9 +260,9 @@ ZeroGlitch/
 └── ZeroGlitch.bat      # Menú de ejecución y mantenimiento en Windows
 ```
 
-<img src="docs/readme/divider.svg" alt="" width="100%">
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-## ◈ SEGURIDAD Y BUENAS PRÁCTICAS
+## ◈ 08 / SEGURIDAD
 
 El proyecto incorpora medidas para proteger las cuentas y controlar el contenido que se publica:
 
@@ -285,9 +277,9 @@ El proyecto incorpora medidas para proteger las cuentas y controlar el contenido
 
 Estas medidas forman parte de la implementación actual; no sustituyen una auditoría de seguridad ni garantizan por sí solas que una instalación esté libre de vulnerabilidades.
 
-<img src="docs/readme/divider.svg" alt="" width="100%">
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
-## ◈ IDENTIDAD VISUAL
+## ◈ 09 / VISUAL IDENTITY
 
 La interfaz de Zero Glitch utiliza una paleta oscura de carbón y grafito, con naranja como color principal de interacción. También incluye un tema claro alternativo.
 
@@ -301,9 +293,11 @@ La interfaz de Zero Glitch utiliza una paleta oscura de carbón y grafito, con n
 | <img src="https://placehold.co/28x28/F4F1EA/F4F1EA.png" alt="Marfil"> | Texto principal | `#F4F1EA` | Lectura |
 | <img src="https://placehold.co/28x28/ADB3BF/ADB3BF.png" alt="Gris"> | Texto secundario | `#ADB3BF` | Metadatos y descripciones |
 
-<img src="docs/readme/divider.svg" alt="" width="100%">
+<img src="docs/readme/divider.svg" width="100%" alt="">
 
 <div align="center">
+
+<img src="assets/img/logo-zero-glitch.png" alt="Zero Glitch" width="150">
 
 ### CADA JUEGO TIENE UN CAMINO. ENCUENTRA EL TUYO.
 
@@ -311,12 +305,10 @@ La interfaz de Zero Glitch utiliza una paleta oscura de carbón y grafito, con n
 
 *La guía exacta, sin perder tiempo.*
 
-<br>
-
 <sub>Hecho para jugadores que buscan respuestas y para quienes disfrutan compartiendo lo que saben.</sub>
 
 <br><br>
 
-<a href="#-conoce-zero-glitch">Volver al inicio ↑</a>
+<a href="#-el-sistema">VOLVER AL INICIO ↑</a>
 
 </div>
